@@ -1,24 +1,32 @@
 #pragma once
 #include <algorithm>
-#include "MergeSort.h"
 
-inline int TimSort::calculate_run_length(
-        const int initial_length, const int threshold) {
-    int length = initial_length;
-    int remainder = 0;
+template<typename Data>
+void TimSort::sort(Data *arr, const int len,
+                   const int threshold) {
+    int run = calculate_run_length(len, threshold);
 
-    // Halve the length until it drops below the threshold. If any halving
-    // throws away a remainder, remember it and add it back at the end.
-    while (length >= threshold) {
-        remainder |= (length & 1);
-        length >>= 1;
+    // Step 1: sort every run with insertion sort.
+    for (int low = 0; low < len; low += run) {
+        int high = std::min(low + run - 1, len - 1);
+        insertion_sort(arr, low, high);
     }
 
-    return length + remainder;
+    // Step 2: merge adjacent runs, doubling size each pass.
+    Data* aux = new Data[len];
+    for (int size = run; size < len; size *= 2) {
+        for (int low = 0; low < len - size; low += 2 * size) {
+            int mid = low + size - 1;
+            int high = std::min(low + 2 * size - 1, len - 1);
+            merge(arr, aux, low, mid, high);
+        }
+    }
+    delete[] aux;
 }
 
 template<typename Data>
-void TimSort::insertion_sort(Data *arr, int low, int high) {
+void TimSort::insertion_sort(Data *arr, const int low,
+                             const int high) {
     for (int i = low + 1; i <= high; i++) {
         Data key = arr[i];
         int j = i - 1;
@@ -31,38 +39,38 @@ void TimSort::insertion_sort(Data *arr, int low, int high) {
 }
 
 template<typename Data>
-void TimSort::merge(Data *arr, Data *aux,
-                    int low, int mid, int high) {
-    MergeSort::merge(arr, aux, low, mid, high);
+void TimSort::merge(Data *arr, Data *aux, const int low,
+                    const int mid, const int high) {
+    for (int k = low; k <= high; k++) {
+        aux[k] = arr[k];
+    }
+
+    int i = low;
+    int j = mid + 1;
+    for (int k = low; k <= high; k++) {
+        if (i > mid) {
+            arr[k] = aux[j++];
+        } else if (j > high) {
+            arr[k] = aux[i++];
+        } else if (aux[j] < aux[i]) {
+            arr[k] = aux[j++];
+        } else {
+            arr[k] = aux[i++];
+        }
+    }
 }
 
-template<typename Data>
-void TimSort::sort(Data *arr, int len, int threshold) {
-    if (len < 2) {
-        return;
-    }
+inline int TimSort::calculate_run_length(
+        const int initial_length, const int threshold) {
+    int length = initial_length;
+    int remainder = 0;
 
-    const int run = calculate_run_length(len, threshold);
-
-    // Step 1: sort every run with insertion sort.
-    for (int low = 0; low < len; ) {
-        const int high = low + std::min(run, len - low) - 1;
-        insertion_sort(arr, low, high);
-        low = high + 1;
-    }
-
-    // Step 2: merge adjacent runs, doubling size each pass.
-    Data* aux = new Data[len];
-    for (int size = run; size < len; ) {
-        for (int low = 0; low < len - size; ) {
-            const int mid = low + size - 1;
-            const int rest = len - mid - 1;
-            const int high = mid + std::min(size, rest);
-            merge(arr, aux, low, mid, high);
-            low = high + 1;
+    while (length >= threshold) {
+        if (length % 2 == 1) {
+            remainder = 1;
         }
-        if (size > len / 2) break;
-        size *= 2;
+        length = length / 2;
     }
-    delete[] aux;
+
+    return length + remainder;
 }

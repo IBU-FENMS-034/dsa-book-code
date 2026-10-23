@@ -24,15 +24,12 @@ void MergeSort::merge_sort(Data *arr, Data *aux,
 template<typename Data>
 void MergeSort::bottom_up_merge_sort(Data *arr, int len) {
     Data* aux = new Data[len];
-    for (int size = 1; size < len; ) {
-        for (int low = 0; low < len - size; ) {
+    for (int size = 1; size < len; size *= 2) {
+        for (int low = 0; low < len - size; low += 2 * size) {
             int mid = low + size - 1;
-            int high = mid + std::min(size, len - mid - 1);
+            int high = std::min(low + 2 * size - 1, len - 1);
             merge(arr, aux, low, mid, high);
-            low = high + 1;
         }
-        if (size > len / 2) break;
-        size *= 2;
     }
     delete[] aux;
 }

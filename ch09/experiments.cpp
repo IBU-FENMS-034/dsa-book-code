@@ -18,7 +18,9 @@ using Clock = std::chrono::steady_clock;
 
 static std::vector<int> shuffled(int len, unsigned seed) {
     std::vector<int> v(len);
-    for (int i = 0; i < len; ++i) v[i] = i;
+    for (int i = 0; i < len; i++) {
+        v[i] = i;
+    }
     std::mt19937 rng(seed);
     std::shuffle(v.begin(), v.end(), rng);
     return v;
@@ -41,15 +43,19 @@ static const Alg ALGS[] = {
 static double time_sort(const Alg& alg, const std::vector<int>& v,
                         long long& checksum) {
     double best = 1e30, spent = 0;
-    for (int run = 0; run < 25 && spent < 0.25; ++run) {
+    for (int run = 0; run < 25 && spent < 0.25; run++) {
         std::vector<int> a = v;
         auto start = Clock::now();
         alg.run(a.data(), (int) a.size());
         auto stop = Clock::now();
         double t = std::chrono::duration<double>(stop - start).count();
-        if (t < best) best = t;
+        if (t < best) {
+            best = t;
+        }
         spent += t;
-        for (size_t i = 0; i < a.size(); i += 997) checksum += a[i];
+        for (size_t i = 0; i < a.size(); i += 997) {
+            checksum += a[i];
+        }
     }
     return best;
 }
@@ -59,54 +65,88 @@ struct Count { long long compares = 0, swaps = 0; };
 
 static void sw(std::vector<int>& a, int i, int j, Count& c) {
     std::swap(a[i], a[j]);
-    ++c.swaps;
+    c.swaps++;
 }
 static int part_counted(std::vector<int>& a, int low, int high, Count& c) {
-    int i = low, j = high + 1;
+    int i = low;
+    int j = high + 1;
+
     while (true) {
-        while (++c.compares, a[++i] < a[low]) if (i == high) break;
-        while (++c.compares, a[low] < a[--j]) if (j == low) break;
-        if (i >= j) break;
+        while (c.compares++, a[++i] < a[low]) {
+            if (i == high) {
+                break;
+            }
+        }
+        while (c.compares++, a[low] < a[--j]) {
+            if (j == low) {
+                break;
+            }
+        }
+        if (i >= j) {
+            break;
+        }
         sw(a, i, j, c);
     }
     sw(a, low, j, c);
     return j;
 }
 static void quick_counted(std::vector<int>& a, int low, int high, Count& c) {
-    if (high <= low) return;
+    if (high <= low) {
+        return;
+    }
     int j = part_counted(a, low, high, c);
     quick_counted(a, low, j - 1, c);
     quick_counted(a, j + 1, high, c);
 }
 static std::pair<int, int> dual_part_counted(std::vector<int>& a, int low,
                                              int high, Count& c) {
-    ++c.compares;
-    if (a[high] < a[low]) sw(a, low, high, c);
-    int left = a[low], right = a[high];
-    int lt = low + 1, gt = high - 1, k = lt;
+    c.compares++;
+    if (a[high] < a[low]) {
+        sw(a, low, high, c);
+    }
+    int left = a[low];
+    int right = a[high];
+
+    int lt = low + 1;
+    int gt = high - 1;
+    int k = lt;
+
     while (k <= gt) {
-        ++c.compares;
-        if (a[k] < left) { sw(a, k, lt, c); ++lt; ++k; }
-        else {
-            ++c.compares;
-            if (right < a[k]) { sw(a, k, gt, c); --gt; }
-            else ++k;
+        c.compares++;
+        if (a[k] < left) {
+            sw(a, k, lt, c);
+            lt++;
+            k++;
+        } else {
+            c.compares++;
+            if (right < a[k]) {
+                sw(a, k, gt, c);
+                gt--;
+            } else {
+                k++;
+            }
         }
     }
-    --lt; ++gt;
+
+    lt--;
+    gt++;
     sw(a, low, lt, c);
     sw(a, high, gt, c);
     return {lt, gt};
 }
 static void dual_counted(std::vector<int>& a, int low, int high, Count& c) {
-    if (high <= low) return;
+    if (high <= low) {
+        return;
+    }
     auto [lt, gt] = dual_part_counted(a, low, high, c);
     dual_counted(a, low, lt - 1, c);
     dual_counted(a, lt + 1, gt - 1, c);
     dual_counted(a, gt + 1, high, c);
 }
 static int depth_of(std::vector<int>& a, int low, int high) {
-    if (high <= low) return 0;
+    if (high <= low) {
+        return 0;
+    }
     Count ignore;
     int j = part_counted(a, low, high, ignore);
     return 1 + std::max(depth_of(a, low, j - 1), depth_of(a, j + 1, high));
@@ -114,18 +154,21 @@ static int depth_of(std::vector<int>& a, int low, int high) {
 
 int main() {
     long long checksum = 0;
-    QuickSort::seed(90210);
+    std::srand(90210);
 
     std::cout << "TABLE 1  Seconds to sort a shuffled array\n";
     std::cout << std::setw(10) << "N";
-    for (const Alg& a : ALGS) std::cout << std::setw(13) << a.name;
+    for (const Alg& a : ALGS) {
+        std::cout << std::setw(13) << a.name;
+    }
     std::cout << "\n";
     for (int n = 100000; n <= 3200000; n *= 2) {
         std::vector<int> v = shuffled(n, 4242u);
         std::cout << std::setw(10) << n;
-        for (const Alg& alg : ALGS)
+        for (const Alg& alg : ALGS) {
             std::cout << std::setw(13) << std::fixed << std::setprecision(4)
                       << time_sort(alg, v, checksum);
+        }
         std::cout << "\n";
     }
 
@@ -137,9 +180,11 @@ int main() {
     std::mt19937 rng(5150);
     for (int n : {1000, 10000, 100000}) {
         long long c1 = 0, s1 = 0, c2 = 0, s2 = 0;
-        for (int t = 0; t < 100; ++t) {
+        for (int t = 0; t < 100; t++) {
             std::vector<int> a(n);
-            for (int i = 0; i < n; ++i) a[i] = i;
+            for (int i = 0; i < n; i++) {
+                a[i] = i;
+            }
             std::shuffle(a.begin(), a.end(), rng);
             std::vector<int> b = a;
             Count x;
@@ -166,7 +211,9 @@ int main() {
               << std::setw(16) << "shuffled" << std::setw(14) << "ratio" << "\n";
     for (int n : {1000, 10000, 100000}) {
         std::vector<int> sorted(n);
-        for (int i = 0; i < n; ++i) sorted[i] = i;
+        for (int i = 0; i < n; i++) {
+            sorted[i] = i;
+        }
         // The unshuffled run cannot be timed: its recursion is N deep and the
         // real stack gives out long before 32,000. Counting it costs nothing
         // and is what the table is about anyway.
@@ -188,9 +235,11 @@ int main() {
               << std::setw(12) << "lg N" << std::setw(14) << "2 ln N" << "\n";
     for (int n : {1000, 10000, 100000}) {
         int deepest = 0;
-        for (int t = 0; t < 100; ++t) {
+        for (int t = 0; t < 100; t++) {
             std::vector<int> a(n);
-            for (int i = 0; i < n; ++i) a[i] = i;
+            for (int i = 0; i < n; i++) {
+                a[i] = i;
+            }
             std::shuffle(a.begin(), a.end(), rng);
             deepest = std::max(deepest, depth_of(a, 0, n - 1));
         }

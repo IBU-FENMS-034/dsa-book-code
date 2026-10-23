@@ -19,7 +19,9 @@ using Clock = std::chrono::steady_clock;
 static std::vector<int> random_values(int len, int range, unsigned seed) {
     std::vector<int> v(len);
     std::mt19937 rng(seed);
-    for (int i = 0; i < len; i++) v[i] = (int) (rng() % (unsigned) range);
+    for (int i = 0; i < len; i++) {
+        v[i] = (int) (rng() % (unsigned) range);
+    }
     return v;
 }
 
@@ -29,14 +31,21 @@ static void radix_base_pass(std::vector<int>& a, long long exp, int base) {
     int len = (int) a.size();
     std::vector<int> aux(len);
     std::vector<int> frequency(base, 0);
-    for (int i = 0; i < len; i++) ++frequency[(a[i] / exp) % base];
-    for (int i = 1; i < base; i++) frequency[i] += frequency[i - 1];
-    for (int i = len - 1; i >= 0; i--)
+    for (int i = 0; i < len; i++) {
+        ++frequency[(a[i] / exp) % base];
+    }
+    for (int i = 1; i < base; i++) {
+        frequency[i] += frequency[i - 1];
+    }
+    for (int i = len - 1; i >= 0; i--) {
         aux[--frequency[(a[i] / exp) % base]] = a[i];
+    }
     a.swap(aux);
 }
 static int radix_base(std::vector<int>& a, int base) {
-    if (a.size() < 2) return 0;
+    if (a.size() < 2) {
+        return 0;
+    }
     int max = *std::max_element(a.begin(), a.end());
     int passes = 0;
     for (long long exp = 1; max / exp > 0; exp *= base) {
@@ -57,22 +66,28 @@ static double time_it(const std::vector<int>& v, Fn run, long long& checksum) {
         run(a);
         auto stop = Clock::now();
         double t = std::chrono::duration<double>(stop - start).count();
-        if (t < best) best = t;
+        if (t < best) {
+            best = t;
+        }
         spent += t;
-        for (size_t k = 0; k < a.size(); k += 997) checksum += a[k];
+        for (size_t k = 0; k < a.size(); k += 997) {
+            checksum += a[k];
+        }
     }
     return best;
 }
 
 static int digits_of(long long max, int base) {
     int d = 0;
-    for (long long exp = 1; max / exp > 0; exp *= base) d++;
+    for (long long exp = 1; max / exp > 0; exp *= base) {
+        d++;
+    }
     return d ? d : 1;
 }
 
 int main() {
     long long checksum = 0;
-    QuickSort::seed(31337);
+    std::srand(31337);
 
     // ---------------------------------------------------------- TABLE 1 ----
     // The value range stays at a million at every size, so that the number of
@@ -80,8 +95,9 @@ int main() {
     std::cout << "TABLE 1  Seconds to sort N values drawn from 0 to 1,000,000"
               << "\n";
     std::cout << std::setw(10) << "N";
-    for (const char* n : {"merge", "quick", "radix", "counting", "std::sort"})
+    for (const char* n : {"merge", "quick", "radix", "counting", "std::sort"}) {
         std::cout << std::setw(12) << n;
+    }
     std::cout << "\n";
     for (int n = 100000; n <= 3200000; n *= 2) {
         std::vector<int> v = random_values(n, 1000000, 90210u);

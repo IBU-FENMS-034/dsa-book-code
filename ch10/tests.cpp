@@ -13,17 +13,25 @@
 static int failures = 0;
 
 static void check(bool ok, const std::string& what) {
-    if (!ok) { std::cout << "  FAIL: " << what << "\n"; ++failures; }
+    if (!ok) {
+        std::cout << "  FAIL: " << what << "\n";
+        failures++;
+    }
 }
 
 // Four shapes of input, so a bug that only shows on one of them cannot hide.
 static std::vector<int> make(int len, int kind, int range, std::mt19937& rng) {
     std::vector<int> v(len);
     for (int i = 0; i < len; i++) {
-        if (kind == 0)      v[i] = (int) (rng() % (unsigned) range);
-        else if (kind == 1) v[i] = (i * range) / (len ? len : 1);
-        else if (kind == 2) v[i] = ((len - i) * range) / (len ? len : 1);
-        else                v[i] = (int) (rng() % 3);
+        if (kind == 0) {
+            v[i] = (int) (rng() % (unsigned) range);
+        } else if (kind == 1) {
+            v[i] = (i * range) / (len ? len : 1);
+        } else if (kind == 2) {
+            v[i] = ((len - i) * range) / (len ? len : 1);
+        } else {
+            v[i] = (int) (rng() % 3);
+        }
     }
     return v;
 }
@@ -35,15 +43,25 @@ static void unstable_pass(std::vector<int>& a, int exp) {
     int len = (int) a.size();
     std::vector<int> aux(len);
     int frequency[10] = {0};
-    for (int i = 0; i < len; i++) ++frequency[(a[i] / exp) % 10];
-    for (int i = 1; i < 10; i++) frequency[i] += frequency[i - 1];
-    for (int i = 0; i < len; i++) aux[--frequency[(a[i] / exp) % 10]] = a[i];
+    for (int i = 0; i < len; i++) {
+        ++frequency[(a[i] / exp) % 10];
+    }
+    for (int i = 1; i < 10; i++) {
+        frequency[i] += frequency[i - 1];
+    }
+    for (int i = 0; i < len; i++) {
+        aux[--frequency[(a[i] / exp) % 10]] = a[i];
+    }
     a = aux;
 }
 static void unstable_radix(std::vector<int>& a) {
-    if (a.size() < 2) return;
+    if (a.size() < 2) {
+        return;
+    }
     int max = *std::max_element(a.begin(), a.end());
-    for (int exp = 1; max / exp > 0; exp *= 10) unstable_pass(a, exp);
+    for (int exp = 1; max / exp > 0; exp *= 10) {
+        unstable_pass(a, exp);
+    }
 }
 
 int main() {
@@ -71,7 +89,9 @@ int main() {
     }
     for (int n : {1000, 50000, 200001}) {
         std::vector<int> base(n);
-        for (int& x : base) x = (int) (rng() % 1000000);
+        for (int& x : base) {
+            x = (int) (rng() % 1000000);
+        }
         std::vector<int> want = base;
         std::sort(want.begin(), want.end());
         std::vector<int> v = base;
@@ -112,12 +132,20 @@ int main() {
     {
         std::vector<int> a = {21, 31, 41, 13, 23, 11};
         std::vector<int> want = {21, 31, 41, 11};   // the ones, in order
-        NonComparisonSort::detail::sort(a.data(), (int) a.size(), 1);
+        NonComparisonSort::sort(a.data(), (int) a.size(), 1);
         std::vector<int> ones;
-        for (int x : a) if (x % 10 == 1) ones.push_back(x);
+        for (int x : a) {
+            if (x % 10 == 1) {
+                ones.push_back(x);
+            }
+        }
         check(ones == want, "the units pass keeps equal digits in order");
         std::vector<int> threes;
-        for (int x : a) if (x % 10 == 3) threes.push_back(x);
+        for (int x : a) {
+            if (x % 10 == 3) {
+                threes.push_back(x);
+            }
+        }
         check((threes == std::vector<int>{13, 23}),
               "and so does the second bucket");
     }
@@ -128,12 +156,16 @@ int main() {
         int wrong = 0;
         for (int t = 0; t < 200; t++) {
             std::vector<int> base(40);
-            for (int& x : base) x = (int) (rng() % 1000);
+            for (int& x : base) {
+                x = (int) (rng() % 1000);
+            }
             std::vector<int> want = base;
             std::sort(want.begin(), want.end());
             std::vector<int> v = base;
             unstable_radix(v);
-            if (v != want) wrong++;
+            if (v != want) {
+                wrong++;
+            }
         }
         check(wrong > 150, "an unstable pass breaks radix sort");
         std::cout << "  radix sort with an unstable digit pass: wrong on "
@@ -145,7 +177,9 @@ int main() {
     for (int digits = 1; digits <= 7; digits++) {
         int max = (int) std::pow(10, digits) - 1;
         int passes = 0;
-        for (int exp = 1; max / exp > 0; exp *= 10) passes++;
+        for (int exp = 1; max / exp > 0; exp *= 10) {
+            passes++;
+        }
         check(passes == digits,
               "a " + std::to_string(digits) + "-digit maximum takes "
               + std::to_string(digits) + " passes");
@@ -168,9 +202,10 @@ int main() {
     }
 
     std::cout << "\n";
-    if (failures == 0)
+    if (failures == 0) {
         std::cout << "Chapter 10 verification suite: all checks pass\n";
-    else
+    } else {
         std::cout << failures << " check(s) failed\n";
+    }
     return failures == 0 ? 0 : 1;
 }
