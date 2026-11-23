@@ -1,5 +1,5 @@
-#ifndef CH11_BINARY_HEAP_H
-#define CH11_BINARY_HEAP_H
+#ifndef CH12_BINARY_HEAP_H
+#define CH12_BINARY_HEAP_H
 
 #include <initializer_list>
 

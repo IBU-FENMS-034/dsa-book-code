@@ -1,4 +1,4 @@
-// Reproduces every measured table in Chapter 11.
+// Reproduces every measured table in Chapter 12.
 //
 // Times are from one machine and will differ on yours. The comparison counts
 // depend only on the seeds, and will not.

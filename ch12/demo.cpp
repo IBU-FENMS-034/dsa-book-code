@@ -1,4 +1,4 @@
-// The two short demos printed in Chapter 11: the book's BinaryHeap, and the
+// The two short demos printed in Chapter 12: the book's BinaryHeap, and the
 // standard library's priority queue on the same keys.
 //
 //   c++ -std=c++17 -Wall -Wextra -O2 -o demo demo.cpp && ./demo

@@ -1,9 +1,10 @@
-// Chapter 11 verification suite. The heap is checked against a sorted
+// Chapter 12 verification suite. The heap is checked against a sorted
 // reference on long random runs of insertions and removals, as a max-heap and
 // as a min-heap; the Rule of Five is checked on both kinds; heapsort is checked
-// on every shape of input the chapter mentions; and the counting claims of the
-// chapter (the index formulas, the height of a complete tree, the cost of
-// building a heap in both ways) are checked by counting.
+// on every shape of input the chapter mentions; and the counting claims are
+// checked by counting: the facts about complete trees from Chapter 11 that the
+// heap relies on (the index formulas, the height), and the cost of building a
+// heap in both ways.
 //
 //   c++ -std=c++17 -Wall -Wextra -O2 -o tests tests.cpp && ./tests
 #include <iostream>
@@ -130,7 +131,7 @@ static void random_run(bool is_max, int steps, std::mt19937& rng) {
 }
 
 int main() {
-    std::cout << "Chapter 11 verification suite\n\n";
+    std::cout << "Chapter 12 verification suite\n\n";
     std::mt19937 rng(911);
 
     // ------------------------------------------- the array representation --
@@ -513,7 +514,7 @@ int main() {
 
     std::cout << "\n";
     if (failures == 0) {
-        std::cout << "Chapter 11 verification suite: all " << checks
+        std::cout << "Chapter 12 verification suite: all " << checks
                   << " checks pass\n";
     } else {
         std::cout << failures << " of " << checks << " checks failed\n";

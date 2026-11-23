@@ -1,5 +1,5 @@
-#ifndef CH11_HEAP_SORT_H
-#define CH11_HEAP_SORT_H
+#ifndef CH12_HEAP_SORT_H
+#define CH12_HEAP_SORT_H
 
 // Heapsort, in place: build a max-heap inside the array,
 // then move the largest element to the end, one at a time.

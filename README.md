@@ -21,7 +21,10 @@ There is one folder per chapter. When the book names a file such as
 | `ch08` | Merge Sort |
 | `ch09` | Quick Sort |
 | `ch10` | Radix Sort and Counting Sort |
-| `ch11` | Trees and Binary Heaps |
+| `ch12` | Binary Heaps |
+
+Chapter 11, on trees, has no code of its own: the facts about complete trees
+that the heap relies on are checked by `ch12/tests.cpp`.
 
 ## Running the code
 
