@@ -37,7 +37,7 @@ static std::vector<int> make(int len, int kind, int range, std::mt19937& rng) {
 }
 
 // The digit pass with the final loop run forwards instead of backwards, which
-// reverses each bucket and so is not stable. Section 10.4.2 claims radix sort
+// reverses each bucket and so is not stable. Section 10.3.2 claims radix sort
 // breaks without that stability; this is how we know.
 static void unstable_pass(std::vector<int>& a, int exp) {
     int len = (int) a.size();
@@ -183,6 +183,49 @@ int main() {
         check(passes == digits,
               "a " + std::to_string(digits) + "-digit maximum takes "
               + std::to_string(digits) + " passes");
+    }
+
+    // ------------------------------------------------- the demo array ---
+    // The demo array from the lab, which the chapter sorts as a quick check.
+    {
+        int arr[] = {5, 1, 23, 8, 17, 4, 2, 6};
+        int other[] = {5, 1, 23, 8, 17, 4, 2, 6};
+        const int want[] = {1, 2, 4, 5, 6, 8, 17, 23};
+        NonComparisonSort::radix_sort(arr, 8);
+        NonComparisonSort::counting_sort(other, 8);
+        check(std::equal(arr, arr + 8, want), "lab demo array, radix sort");
+        check(std::equal(other, other + 8, want),
+              "lab demo array, counting sort");
+
+        // The first pass alone, which the chapter prints.
+        int pass[] = {5, 1, 23, 8, 17, 4, 2, 6};
+        const int units[] = {1, 2, 23, 4, 5, 6, 17, 8};
+        NonComparisonSort::sort(pass, 8, 1);
+        check(std::equal(pass, pass + 8, units), "the demo's units pass");
+    }
+
+    // ------------------------------------- the traces the chapter prints --
+    {
+        int a[] = {954, 354, 9, 411};
+        NonComparisonSort::sort(a, 4, 1);
+        check((std::vector<int>(a, a + 4) == std::vector<int>{411, 954, 354, 9}),
+              "[954, 354, 9, 411] by units");
+        NonComparisonSort::sort(a, 4, 10);
+        check((std::vector<int>(a, a + 4) == std::vector<int>{9, 411, 954, 354}),
+              "and by tens");
+        NonComparisonSort::sort(a, 4, 100);
+        check((std::vector<int>(a, a + 4) == std::vector<int>{9, 354, 411, 954}),
+              "and by hundreds");
+
+        int b[] = {51, 19, 45, 12};
+        NonComparisonSort::sort(b, 4, 10);
+        NonComparisonSort::sort(b, 4, 1);
+        check((std::vector<int>(b, b + 4) == std::vector<int>{51, 12, 45, 19}),
+              "tens first, then units, is not sorted");
+
+        int c[] = {1000, 1003, 1001};
+        check(NonComparisonSort::get_max(c, 3) + 1 == 1004,
+              "[1000, 1003, 1001] needs 1004 counters without an offset");
     }
 
     // ------------------------------------------- what the range costs ------

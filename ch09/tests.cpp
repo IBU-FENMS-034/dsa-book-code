@@ -1,6 +1,7 @@
 // Chapter 9 verification suite. Both partitions are checked against the
-// property they promise, both sorts against std::sort, and every count the
-// chapter prints is checked against the code that produces it.
+// property they promise, all three sorts against std::sort, and every count
+// and every hand trace the chapter prints is checked against the code that
+// produces it.
 #include <iostream>
 #include <string>
 #include <vector>
@@ -9,6 +10,7 @@
 #include <cmath>
 #include "QuickSort.h"
 #include "DualPivotQuickSort.h"
+#include "QuickSortOptimised.h"
 
 static int failures = 0;
 
@@ -207,6 +209,9 @@ int main() {
             v = base;
             DualPivotQuickSort::quick_sort(v.data(), len);
             check(v == want, "dual-pivot at length " + std::to_string(len));
+            v = base;
+            QuickSortOptimised::quick_sort(v.data(), len);
+            check(v == want, "optimised at length " + std::to_string(len));
         }
     }
     for (int n : {1000, 5000, 20001}) {
@@ -222,6 +227,74 @@ int main() {
         v = base;
         DualPivotQuickSort::quick_sort(v.data(), n);
         check(v == want, "dual-pivot at " + std::to_string(n));
+        v = base;
+        QuickSortOptimised::quick_sort(v.data(), n);
+        check(v == want, "optimised at " + std::to_string(n));
+    }
+
+    // The demo array from the lab, which the chapter sorts as a quick check.
+    {
+        int arr[] = {5, -1, 23, 8, 17, 4, 2, 6};
+        int want[] = {-1, 2, 4, 5, 6, 8, 17, 23};
+        QuickSort::quick_sort(arr, 8);
+        check(std::equal(arr, arr + 8, want), "lab demo array sorts correctly");
+    }
+
+    // The median of three puts the median of the first, middle and last
+    // elements at arr[low], where partition() takes its pivot from. It has
+    // a generator of its own, so the averages further down are unchanged.
+    std::mt19937 rng_m3(12);
+    for (int t = 0; t < 2000; t++) {
+        int len = 3 + (int) (rng_m3() % 40);
+        std::vector<int> a(len);
+        for (int& x : a) {
+            x = (int) (rng_m3() % 10);
+        }
+        int mid = (len - 1) / 2;
+        std::vector<int> three = {a[0], a[mid], a[len - 1]};
+        std::sort(three.begin(), three.end());
+        std::vector<int> before = a;
+        QuickSortOptimised::median_of_three(a.data(), 0, len - 1);
+        check(a[0] == three[1], "median of three puts the median at low");
+        std::sort(a.begin(), a.end());
+        std::sort(before.begin(), before.end());
+        check(a == before, "median of three loses nothing");
+    }
+
+    // -------------------------------------------- the chapter's hand traces --
+    // Figure 9.2: partitioning [4, 7, 2, 9, 5, 8, 3, 6] around the 4.
+    {
+        std::vector<int> a = {4, 7, 2, 9, 5, 8, 3, 6};
+        Count c;
+        int j = partition_counted(a, 0, 7, c);
+        check(j == 2, "the 4 lands at index 2");
+        check(a == std::vector<int>({2, 3, 4, 9, 5, 8, 7, 6}),
+              "the hand partition ends as [2, 3, 4, 9, 5, 8, 7, 6]");
+        check(c.compares == 9 && c.swaps == 2,
+              "the hand partition makes 9 comparisons and 2 exchanges");
+    }
+    // The trace that follows the whole sort: five partitions, four deep.
+    {
+        std::vector<int> a = {4, 7, 2, 9, 5, 8, 3, 6};
+        std::vector<int> d = a;
+        check(depth_counted(d, 0, 7) == 4, "the trace is four levels deep");
+        Count c;
+        sort_counted(a, 0, 7, c);
+        check(a == std::vector<int>({2, 3, 4, 5, 6, 7, 8, 9}),
+              "the trace sorts the array");
+        // Each partition makes one final exchange, so counting them counts
+        // the partitions; the other exchanges are the two in the first
+        // partition's loop and none anywhere else.
+        check(c.swaps == 5 + 1, "the trace makes five partitions");
+    }
+    // Figure 9.4: the dual-pivot partition of the same eight elements.
+    {
+        std::vector<int> a = {4, 7, 2, 9, 5, 8, 3, 6};
+        Count c;
+        auto [lt, gt] = dual_partition_counted(a, 0, 7, c);
+        check(lt == 2 && gt == 4, "the dual pivots land at 2 and 4");
+        check(a == std::vector<int>({2, 3, 4, 5, 6, 9, 7, 8}),
+              "the dual partition ends as [2, 3, 4, 5, 6, 9, 7, 8]");
     }
 
     // -------------------------------------------------------- the shuffle --
@@ -266,6 +339,19 @@ int main() {
         std::vector<int> d = a;
         check(depth_counted(d, 0, n - 1) == n - 1,
               "sorted input recurses N-1 deep");
+
+        std::vector<int> r(n);
+        for (int i = 0; i < n; i++) {
+            r[i] = n - i;
+        }
+        Count rc;
+        std::vector<int> rb = r;
+        sort_counted(rb, 0, n - 1, rc);
+        check(rc.compares >= (long long) n * (n - 1) / 2,
+              "reversed input costs at least N(N-1)/2 comparisons");
+        std::vector<int> rd = r;
+        check(depth_counted(rd, 0, n - 1) == n - 1,
+              "reversed input recurses N-1 deep");
     }
     std::vector<int> thousand(1000);
     for (int i = 0; i < 1000; i++) {
@@ -303,23 +389,26 @@ int main() {
             dual_swaps += dc.swaps;
         }
         double avg = (double) total / 100;
-        // Sedgewick's Proposition K, exactly: 2(N+1)(H(N+1) - 3/2), where H is
-        // the harmonic number. The familiar 2N ln N is that with the smaller
-        // terms dropped, and it overstates the count by about 10% at this size.
+        // The exact average for this partition on distinct keys. A partition
+        // of N makes N + 1 comparisons, or N when the pivot is the largest,
+        // so N + 1 - 1/N on average; with C(0) = C(1) = 0 the recurrence
+        // solves to 2(N+1)(H(N+1) - 17/12), where H is the harmonic number.
+        // The familiar 2N ln N is that with the smaller terms dropped, and
+        // it overstates the count by about 10% at this size.
         double harmonic = 0;
         for (int i = 1; i <= n + 1; i++) {
             harmonic += 1.0 / i;
         }
-        double model = 2.0 * (n + 1) * (harmonic - 1.5);
+        double model = 2.0 * (n + 1) * (harmonic - 17.0 / 12);
         double loose = 2.0 * n * std::log((double) n);
-        check(std::fabs(avg - model) / model < 0.05,
-              "average comparisons are within 5% of Sedgewick's formula");
+        check(std::fabs(avg - model) / model < 0.02,
+              "average comparisons are within 2% of the exact formula");
         if (n == 10000) {
             std::cout << "  10,000 shuffled elements, averaged over 100 runs:\n"
                       << "    two-way  " << (long long) avg << " comparisons, "
                       << swaps / 100 << " exchanges\n"
                       << "    predicted " << (long long) model
-                      << " by 2(N+1)(H-3/2), and " << (long long) loose
+                      << " by 2(N+1)(H-17/12), and " << (long long) loose
                       << " by the looser 2N ln N\n"
                       << "    dual     " << dual_total / 100 << " comparisons, "
                       << dual_swaps / 100 << " exchanges\n"
@@ -329,7 +418,15 @@ int main() {
     }
 
     // ---------------------------------------------------- not stable -------
-    // The pivot swap jumps over elements it never compared itself with.
+    // The chapter's example: partitioning [2, 1a, 1b] swaps the pivot with
+    // 1b, which jumps over 1a without ever being compared with it.
+    {
+        Tagged three[] = {{2, 0}, {1, 1}, {1, 2}};
+        int j = QuickSort::partition(three, 0, 2);
+        check(j == 2 && three[0].tag == 2 && three[1].tag == 1,
+              "partitioning [2, 1a, 1b] gives [1b, 1a, 2]");
+    }
+    // The long exchanges reorder equal keys on a larger input too.
     std::vector<Tagged> ties(400);
     for (int i = 0; i < 400; i++) {
         ties[i] = {(int) (rng() % 8), i};

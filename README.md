@@ -21,6 +21,7 @@ There is one folder per chapter. When the book names a file such as
 | `ch08` | Merge Sort |
 | `ch09` | Quick Sort |
 | `ch10` | Radix Sort and Counting Sort |
+| `ch11` | Trees and Binary Heaps |
 
 ## Running the code
 
