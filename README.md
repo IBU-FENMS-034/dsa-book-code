@@ -28,6 +28,8 @@ There is one folder per chapter. When the book names a file such as
 | `ch15` | Red-Black Trees |
 | `ch16` | Graphs |
 | `ch17` | Euler Trails and Hamiltonian Cycles |
+| `ch18` | Graph Search and Minimum Spanning Trees |
+| `ch19` | Shortest Paths |
 
 Chapter 11 uses the queue from Chapter 4 (`#include "../ch04/Queue.h"`), and
 the experiments of Chapter 14 use the tree from Chapter 13, and the tests and
@@ -69,7 +71,23 @@ c++ -std=c++17 -Wall -Wextra -O2 -o tests tests.cpp ../ch16/Graph.cpp \
     Euler.cpp Hamilton.cpp && ./tests
 ```
 
-Run the Chapter 16 and 17 programs from inside their folders, because they read
+Chapters 18 and 19 build on Chapter 16 too, and on the stack and queue of
+Chapter 4 and the heap of Chapter 12, which they include from their folders.
+Chapter 18 is compiled with three source files of Chapter 16, and Chapter 19
+with two:
+
+```sh
+cd ../ch18
+c++ -std=c++17 -Wall -Wextra -O2 -o tests tests.cpp ../ch16/Graph.cpp \
+    ../ch16/Edge.cpp ../ch16/EdgeWeightedGraph.cpp GraphSearch.cpp \
+    UnionFind.cpp MST.cpp && ./tests
+cd ../ch19
+c++ -std=c++17 -Wall -Wextra -O2 -o tests tests.cpp ../ch16/Edge.cpp \
+    ../ch16/EdgeWeightedGraph.cpp EdgeWeightedDigraph.cpp \
+    ShortestPaths.cpp && ./tests
+```
+
+Run the Chapter 16 to 19 programs from inside their folders, because they read
 their graphs from the `.txt` files there.
 
 To run the tests of every chapter at once:
@@ -81,6 +99,12 @@ for d in ch*/; do
      $( [ -f Graph.cpp ] && echo Graph.cpp Digraph.cpp Edge.cpp \
           EdgeWeightedGraph.cpp ) \
      $( [ -f Euler.cpp ] && echo ../ch16/Graph.cpp Euler.cpp Hamilton.cpp ) \
+     $( [ -f MST.cpp ] && echo ../ch16/Graph.cpp ../ch16/Edge.cpp \
+          ../ch16/EdgeWeightedGraph.cpp GraphSearch.cpp UnionFind.cpp \
+          MST.cpp ) \
+     $( [ -f ShortestPaths.cpp ] && echo ../ch16/Edge.cpp \
+          ../ch16/EdgeWeightedGraph.cpp EdgeWeightedDigraph.cpp \
+          ShortestPaths.cpp ) \
      && ./tests)
 done
 ```
