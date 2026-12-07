@@ -23,9 +23,16 @@ There is one folder per chapter. When the book names a file such as
 | `ch10` | Radix Sort and Counting Sort |
 | `ch11` | Trees |
 | `ch12` | Binary Heaps |
+| `ch13` | Binary Search Trees |
+| `ch14` | Balanced Search Trees |
+| `ch15` | Red-Black Trees |
+| `ch16` | Graphs |
+| `ch17` | Euler Trails and Hamiltonian Cycles |
 
-Chapter 11 uses the queue from Chapter 4 (`#include "../ch04/Queue.h"`), so
-keep the folders side by side, as they are here.
+Chapter 11 uses the queue from Chapter 4 (`#include "../ch04/Queue.h"`), and
+the experiments of Chapter 14 use the tree from Chapter 13, and the tests and
+experiments of Chapter 15 use the trees from Chapters 13 and 14, so keep the folders
+side by side, as they are here.
 
 ## Running the code
 
@@ -48,12 +55,33 @@ cd ch02
 c++ -std=c++17 -Wall -Wextra -O2 -o tests tests.cpp Student.cpp && ./tests
 ```
 
+Chapter 16 splits each class into a header and a source file in the same way,
+so its programs are compiled with all four source files. Chapter 17 uses the
+`Graph` class of Chapter 16, so its programs are compiled with
+`../ch16/Graph.cpp` as well:
+
+```sh
+cd ch16
+c++ -std=c++17 -Wall -Wextra -O2 -o tests tests.cpp Graph.cpp Digraph.cpp \
+    Edge.cpp EdgeWeightedGraph.cpp && ./tests
+cd ../ch17
+c++ -std=c++17 -Wall -Wextra -O2 -o tests tests.cpp ../ch16/Graph.cpp \
+    Euler.cpp Hamilton.cpp && ./tests
+```
+
+Run the Chapter 16 and 17 programs from inside their folders, because they read
+their graphs from the `.txt` files there.
+
 To run the tests of every chapter at once:
 
 ```sh
 for d in ch*/; do
   (cd "$d" && c++ -std=c++17 -Wall -Wextra -O2 -o tests tests.cpp \
-     $( [ -f Student.cpp ] && echo Student.cpp ) && ./tests)
+     $( [ -f Student.cpp ] && echo Student.cpp ) \
+     $( [ -f Graph.cpp ] && echo Graph.cpp Digraph.cpp Edge.cpp \
+          EdgeWeightedGraph.cpp ) \
+     $( [ -f Euler.cpp ] && echo ../ch16/Graph.cpp Euler.cpp Hamilton.cpp ) \
+     && ./tests)
 done
 ```
 
